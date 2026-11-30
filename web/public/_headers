@@ -2,6 +2,14 @@
 # HTML 绝不缓存：否则新版上线后浏览器还跑旧 index.html，引用的 CSS/JS 已不存在
 # 带 hash 的静态资源永久缓存
 
+# 全站安全头（不设 CSP，避免误伤 KaTeX MathML 与内联样式；其余零风险）
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()
+  X-XSS-Protection: 0
+
 /index.html
   Cache-Control: no-store, no-cache, must-revalidate
   X-Content-Type-Options: nosniff

@@ -175,7 +175,7 @@ async function mutate<T extends { ok?: boolean }>(path: string, body: unknown, l
 export const api = {
   auth: {
     check: (username: string) =>
-      post<{ ok: boolean; hasPassword: boolean }>('/api/auth', { action: 'check', username }),
+      post<{ ok: boolean; hasPassword: boolean; allowRegister?: boolean }>('/api/auth', { action: 'check', username }),
     set: (username: string, password: string) =>
       post<{ ok: boolean; token: string; user: string }>('/api/auth', { action: 'set', username, password }),
     login: (username: string, password: string) =>

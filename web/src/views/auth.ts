@@ -108,7 +108,11 @@ export async function handleAuth(action: string, el: HTMLElement): Promise<boole
       local.busy = true;
       local.error = '';
       try {
-        const { hasPassword } = await api.auth.check(username);
+        const { hasPassword, allowRegister } = await api.auth.check(username);
+        if (!hasPassword && allowRegister === false) {
+          local.error = '管理员已关闭注册，新账号暂时无法创建';
+          return true;
+        }
         local.username = username;
         local.step = hasPassword ? 'password' : 'create';
       } catch (error) {

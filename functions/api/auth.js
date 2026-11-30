@@ -4,6 +4,7 @@ import { hashPassword, verifyPassword, signToken, isLegacyPlain } from '../_lib/
 import { authSecret, clientIp } from '../_lib/session.js';
 import { usersPasswordColumn } from '../_lib/schema.js';
 import { consume } from '../_lib/rate.js';
+import { readSettings, registrationOpen } from '../_lib/settings.js';
 
 async function findUser(env, username) {
   return env.exam_db.prepare('SELECT * FROM users WHERE username = ?').bind(username).first();
@@ -33,10 +34,13 @@ export const onRequestPost = route(async ({ request, env }) => {
     const rl = await consume(env, `check:${ip}`, 60, 30);
     if (!rl.allowed) throw new HttpError(429, '操作过于频繁，请稍后再试');
     const row = await findUser(env, username);
-    return json({ ok: true, hasPassword: !!row });
+    const settings = await readSettings(env);
+    return json({ ok: true, hasPassword: !!row, allowRegister: registrationOpen(settings) });
   }
 
   if (action === 'set') {
+    const settings = await readSettings(env);
+    if (!registrationOpen(settings)) throw new HttpError(403, '管理员已关闭注册，暂时不能创建新账号');
     if (password.length < 6) throw new HttpError(400, '密码至少 6 位');
     if (password.length > 128) throw new HttpError(400, '密码过长');
     if (await findUser(env, username)) throw new HttpError(409, '该用户已设置过密码，请直接登录');
