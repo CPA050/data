@@ -1,0 +1,113 @@
+// functions/_middleware.js —— 全局访问日志（管理台的数据来源）
+// 只关心 /api/*：记录谁在什么时候调了什么接口、结果如何、耗时多少。
+// 写入是 fire-and-forget（waitUntil），绝不会因为日志失败而拖慢或拖挂接口。
+
+import { verifyToken } from './_lib/auth.js';
+import { authSecret } from './_lib/session.js';
+
+const ACTION_LABELS = {
+  '/api/auth': '账号操作',
+  '/api/questions': '读取题库',
+  '/api/questions-add': '添加题目',
+  '/api/questions-update': '修改题目',
+  '/api/questions-delete': '删除题目',
+  '/api/wrong': '查看错题本',
+  '/api/wrong-add': '记录错题',
+  '/api/wrong-delete': '移出错题本',
+  '/api/favorites': '查看收藏',
+  '/api/favorites-add': '收藏题目',
+  '/api/favorites-delete': '取消收藏',
+  '/api/ai': 'AI 调用',
+  '/api/admin': '管理操作',
+};
+
+function actionLabel(path) {
+  if (ACTION_LABELS[path]) return ACTION_LABELS[path];
+  const hit = Object.keys(ACTION_LABELS).find((k) => path.startsWith(k + '/'));
+  return hit ? ACTION_LABELS[hit] : '其他接口';
+}
+
+async function resolveUser(request, env, response, path) {
+  try {
+    const header = request.headers.get('Authorization') || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (token) {
+      const payload = await verifyToken(token, authSecret(env));
+      if (payload && payload.u) return String(payload.u);
+    }
+  } catch {
+    /* 没配 secret 或 token 畸形都当匿名 */
+  }
+  // 登录/注册成功后，响应体里带 user，用来把这条日志挂到人头上
+  if (path === '/api/auth' && response && response.ok) {
+    try {
+      const body = await response.clone().json();
+      if (body && body.user) return String(body.user);
+    } catch {
+      /* 忽略 */
+    }
+  }
+  return '';
+}
+
+let disabled = false;
+
+export async function onRequest(context) {
+  const { request, env, next } = context;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (!path.startsWith('/api/')) return next();
+
+  const started = Date.now();
+  let response;
+  try {
+    response = await next();
+  } catch (error) {
+    // 未捕获异常也要留痕，然后再把错误抛回去
+    void writeLog(context, path, request, null, Date.now() - started, error);
+    throw error;
+  }
+
+  if (!disabled) {
+    const task = writeLog(context, path, request, response, Date.now() - started, null).catch((e) => {
+      console.warn('[audit] 写日志失败', e && e.message);
+      if (String(e && e.message).includes('no such table')) disabled = true;
+    });
+    if (context.waitUntil) context.waitUntil(task);
+    else void task;
+  }
+  return response;
+}
+
+async function writeLog(context, path, request, response, duration, error) {
+  const { env, waitUntil } = context;
+  if (!env || !env.exam_db) return;
+  const url = new URL(request.url);
+  const username = await resolveUser(request, env, response, path);
+  const status = error ? 500 : response ? response.status : 0;
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const country = request.cf && request.cf.country ? String(request.cf.country) : '';
+  const ua = (request.headers.get('User-Agent') || '').slice(0, 200);
+  const detail = error ? String(error.message || error).slice(0, 160) : '';
+
+  const stmt = env.exam_db
+    .prepare(
+      `INSERT INTO activity_log (user_id, username, method, path, action, status, duration_ms, ip, country, ua, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      username,
+      username,
+      request.method,
+      path + (url.search ? '?' + url.search.slice(1).slice(0, 120) : ''),
+      actionLabel(path) + (detail ? '：' + detail : ''),
+      status,
+      duration,
+      ip,
+      country,
+      ua,
+      new Date().toISOString(),
+    );
+  await stmt.run();
+  void waitUntil;
+}
