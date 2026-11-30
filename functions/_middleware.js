@@ -58,20 +58,7 @@ export async function onRequest(context) {
   const path = url.pathname;
   if (!path.startsWith('/api/')) return next();
 
-  // 强制定位：手机端没带 X-Geo 就不给用（管理员要求），桌面用 IP 兜底
-  const uaRaw = request.headers.get('User-Agent') || '';
-  const isMobileUa = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(uaRaw);
-  const hasGeo = Boolean(request.headers.get('X-Geo'));
-  const geoSkip = path === '/api/auth' || path === '/api/health' || path.startsWith('/api/admin');
-  if (isMobileUa && !hasGeo && !geoSkip) {
-    const blocked = new Response(JSON.stringify({ ok: false, code: 'need_geo', error: '请允许定位后再使用' }), {
-      status: 403,
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-    });
-    const t = writeLog(context, path, request, blocked, 0, null).catch(() => {});
-    if (context.waitUntil) context.waitUntil(t);
-    return blocked;
-  }
+  // 定位只做记录，不再拦截（强行拦截会把拿不到 GPS 的手机锁在门外）
 
   const started = Date.now();
   let response;

@@ -65,7 +65,7 @@ function mountGate(reason: string): void {
   });
 }
 
-/** 确保有定位；手机上拿不到就弹出必须授权的遮罩，返回 false */
+/** 尽力取一次定位；拿不到也不拦（只影响日志里的位置精度） */
 export async function requireGeo(force = false): Promise<boolean> {
   if (typeof document === 'undefined') return true;
   if (!force && readGeo()) return true;
@@ -73,10 +73,6 @@ export async function requireGeo(force = false): Promise<boolean> {
   if (fix) {
     removeGate();
     return true;
-  }
-  if (isMobileish()) {
-    mountGate('本站需要记录你在哪里答题，这是管理员的要求。没定位就看不了题库、也不能答题。');
-    return false;
   }
   return true;
 }
