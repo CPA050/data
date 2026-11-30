@@ -1,5 +1,6 @@
 import { enqueue } from './offline';
 import { getUser, getToken } from './storage';
+import { geoHeader } from './geo';
 import { parseAnswer } from './format';
 import type { AiResult, Answer, Question, QuestionDraft, WrongItem } from './types';
 
@@ -23,6 +24,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   headers.set('Accept', 'application/json');
+  const geo = geoHeader();
+  if (geo) headers.set('X-Geo', geo);
 
   let res: Response;
   try {
@@ -67,6 +70,8 @@ async function streamAi(
   const headers = new Headers({ 'Content-Type': 'application/json' });
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  const geo2 = geoHeader();
+  if (geo2) headers.set('X-Geo', geo2);
 
   const res = await fetch('/api/ai', {
     method: 'POST',

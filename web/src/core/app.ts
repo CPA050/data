@@ -13,6 +13,7 @@ import {
   settings,
   setTheme,
 } from './storage';
+import { requestGeo } from './geo';
 import type { Appearance } from './storage';
 import type { Question, ThemeName, WrongItem } from './types';
 
@@ -160,6 +161,7 @@ export async function login(username: string, password: string): Promise<void> {
   state.authed = true;
   invalidate();
   emit('auth');
+  void requestGeo();
 }
 
 export async function setup(username: string, password: string): Promise<void> {
@@ -171,6 +173,7 @@ export async function setup(username: string, password: string): Promise<void> {
   state.authed = true;
   invalidate();
   emit('auth');
+  void requestGeo();
 }
 
 export function logout(): void {

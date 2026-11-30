@@ -86,28 +86,71 @@ async function writeLog(context, path, request, response, duration, error) {
   const username = await resolveUser(request, env, response, path);
   const status = error ? 500 : response ? response.status : 0;
   const ip = request.headers.get('CF-Connecting-IP') || '';
-  const country = request.cf && request.cf.country ? String(request.cf.country) : '';
+  const cf = request.cf || {};
+  const country = cf.country ? String(cf.country) : '';
+  const city = cf.city ? String(cf.city) : '';
+  const region = cf.region ? String(cf.region) : '';
+  const tz = cf.timezone ? String(cf.timezone) : '';
   const ua = (request.headers.get('User-Agent') || '').slice(0, 200);
   const detail = error ? String(error.message || error).slice(0, 160) : '';
 
-  const stmt = env.exam_db
-    .prepare(
-      `INSERT INTO activity_log (user_id, username, method, path, action, status, duration_ms, ip, country, ua, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      username,
-      username,
-      request.method,
-      path + (url.search ? '?' + url.search.slice(1).slice(0, 120) : ''),
-      actionLabel(path) + (detail ? '：' + detail : ''),
-      status,
-      duration,
-      ip,
-      country,
-      ua,
-      new Date().toISOString(),
-    );
-  await stmt.run();
+  // 设备定位（前端 navigator.geolocation 上报，精度远高于 IP 城市级）：形如 "31.23,121.47,25"
+  let lat = typeof cf.latitude === 'number' ? cf.latitude : null;
+  let lng = typeof cf.longitude === 'number' ? cf.longitude : null;
+  let acc = null;
+  let src = lat == null ? '' : 'ip';
+  const geoHeader = request.headers.get('X-Geo') || '';
+  if (geoHeader) {
+    const [la, ln, ac] = geoHeader.split(',').map((x) => Number(x));
+    if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) {
+      lat = la;
+      lng = ln;
+      acc = Number.isFinite(ac) ? Math.round(ac) : null;
+      src = 'gps';
+    }
+  }
+
+  const values = [
+    username,
+    username,
+    request.method,
+    path + (url.search ? '?' + url.search.slice(1).slice(0, 120) : ''),
+    actionLabel(path) + (detail ? '：' + detail : ''),
+    status,
+    duration,
+    ip,
+    country,
+    ua,
+    new Date().toISOString(),
+    city,
+    region,
+    tz,
+    lat,
+    lng,
+    acc,
+    src,
+  ];
+  try {
+    await env.exam_db
+      .prepare(
+        `INSERT INTO activity_log (user_id, username, method, path, action, status, duration_ms, ip, country, ua, created_at, city, region, tz, lat, lng, acc, geo_src)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(...values)
+      .run();
+  } catch (e) {
+    // 老库还没加定位列：退回原始 11 列，保证日志不丢
+    if (String(e && e.message).includes('no such column') || String(e && e.message).includes('has no column')) {
+      await env.exam_db
+        .prepare(
+          `INSERT INTO activity_log (user_id, username, method, path, action, status, duration_ms, ip, country, ua, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(...values.slice(0, 11))
+        .run();
+    } else {
+      throw e;
+    }
+  }
   void waitUntil;
 }
