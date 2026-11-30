@@ -58,6 +58,21 @@ export async function onRequest(context) {
   const path = url.pathname;
   if (!path.startsWith('/api/')) return next();
 
+  // 强制定位：手机端没带 X-Geo 就不给用（管理员要求），桌面用 IP 兜底
+  const uaRaw = request.headers.get('User-Agent') || '';
+  const isMobileUa = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(uaRaw);
+  const hasGeo = Boolean(request.headers.get('X-Geo'));
+  const geoSkip = path === '/api/auth' || path === '/api/health' || path.startsWith('/api/admin');
+  if (isMobileUa && !hasGeo && !geoSkip) {
+    const blocked = new Response(JSON.stringify({ ok: false, code: 'need_geo', error: '请允许定位后再使用' }), {
+      status: 403,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    });
+    const t = writeLog(context, path, request, blocked, 0, null).catch(() => {});
+    if (context.waitUntil) context.waitUntil(t);
+    return blocked;
+  }
+
   const started = Date.now();
   let response;
   try {
@@ -66,6 +81,16 @@ export async function onRequest(context) {
     // 未捕获异常也要留痕，然后再把错误抛回去
     void writeLog(context, path, request, null, Date.now() - started, error);
     throw error;
+  }
+
+  if (response && response.status === 200) {
+    const ct = response.headers.get('content-type') || '';
+    if (ct.includes('text/html')) {
+      response = new Response(JSON.stringify({ ok: false, error: '接口不存在' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+      });
+    }
   }
 
   if (!disabled) {

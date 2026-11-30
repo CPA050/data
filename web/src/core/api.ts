@@ -1,6 +1,7 @@
 import { enqueue } from './offline';
 import { getUser, getToken } from './storage';
 import { geoHeader } from './geo';
+import { showGeoGate } from './geoGate';
 import { parseAnswer } from './format';
 import type { AiResult, Answer, Question, QuestionDraft, WrongItem } from './types';
 
@@ -46,6 +47,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 401) {
     unauthorizedHandler?.();
     throw new ApiError(401, typeof body.error === 'string' ? body.error : '登录已过期，请重新登录');
+  }
+  if (res.status === 403 && body.code === 'need_geo') {
+    showGeoGate();
   }
   if (!res.ok || body.ok === false) {
     const message = typeof body.error === 'string' && body.error ? body.error : `请求失败（HTTP ${res.status}）`;
