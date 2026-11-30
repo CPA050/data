@@ -1,7 +1,0 @@
-node_modules/
-dist/
-dev/*.db
-dev/*.db-journal
-dev/_admin.sql
-.wrangler/
-*.log

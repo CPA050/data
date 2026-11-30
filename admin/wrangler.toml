@@ -1,9 +1,0 @@
-name = "data-admin"
-pages_build_output_dir = "dist"
-compatibility_date = "2024-11-01"
-
-# 和主站共用同一个 D1 数据库：账号、题库、日志都在 exam_db 里
-[[d1_databases]]
-binding = "exam_db"
-database_name = "exam_db"
-database_id = "e4c77d09-fd67-4ac7-abe2-06825d26b8a8"
