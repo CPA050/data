@@ -65,7 +65,7 @@ export function renderWrong(): string {
             !ui.edit
               ? `<div class="item-meta" style="margin-top:10px">
                    <span class="grow"></span>
-                   <button class="btn btn-sm btn-ghost" data-act="remove" data-id="${w.id}">已掌握</button>
+                   <button class="btn btn-sm btn-outline" data-act="remove" data-id="${w.id}">已掌握 ✓</button>
                  </div>`
               : ''
           }

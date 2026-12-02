@@ -521,3 +521,67 @@
 .q-sub {
   margin-top: 6px;
 }
+
+/* ============================================================
+   10. 一屏布局：只有 .view 自己滚动，页面不整体滑动
+   —— 内容够短时没有滚动条，只保留"弹性拖动"手感（bounce.ts）
+   ============================================================ */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 10px);
+}
+
+/* 首页再压一档，让 390×844 一屏放下全部内容 */
+.masthead {
+  padding: 16px 0 18px;
+}
+
+.mast-title {
+  margin-top: 12px;
+  font-size: clamp(34px, 9.6vw, 42px);
+}
+
+.primary-row {
+  margin-top: 14px;
+}
+
+.tile-grid-sm {
+  margin-top: 12px;
+  gap: 10px;
+}
+
+.tile-sm {
+  padding: 14px 14px 12px;
+}
+
+@media (min-width: 1280px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .view {
+    overflow-y: auto;
+    padding-bottom: 28px;
+  }
+}

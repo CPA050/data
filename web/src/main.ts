@@ -7,6 +7,7 @@ import './styles/liquid.css';
 import { boot } from './core/router';
 import { installOfflineQueue } from './core/offline';
 import { requireGeo } from './core/geoGate';
+import { installBounce } from './core/bounce';
 
 /** 线上最新构建 vs 当前页面构建：不一致就提示更新，干掉"我还停在旧版"的问题 */
 async function checkVersion(): Promise<void> {
@@ -47,7 +48,8 @@ function showUpdateBar(build: string): void {
 function start(): void {
   try {
     void requireGeo();
-boot();
+    installBounce();
+    boot();
     installOfflineQueue();
     window.setTimeout(() => void checkVersion(), 1200);
     document.addEventListener('visibilitychange', () => {
