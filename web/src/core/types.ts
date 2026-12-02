@@ -24,6 +24,10 @@ export interface WrongItem extends Question {
   user_choice: string;
   /** 已格式化的"你的选择" */
   user_choice_text: string;
+  /** 这道题错了几次（老记录默认 1） */
+  wrong_count?: number;
+  /** 最近连对几次，满 3 次自动移出错题本 */
+  right_streak?: number;
 }
 
 export type ThemeName = 'auto' | 'light' | 'dark' | 'eye';

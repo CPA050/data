@@ -10,6 +10,7 @@ import {
   renderRich,
   sameAnswer,
   shuffle,
+  shuffleOptions,
 } from '../core/format';
 import { pushRecent, saveNote, getNotes, setProgress } from '../core/storage';
 import { detectType, isTextAnswer, TYPE_LABEL } from '../core/question-type';
@@ -24,6 +25,8 @@ export interface QuizOptions {
   title: string;
   /** 顺序模式：本次从题目的哪个下标开始 */
   startIndex?: number;
+  /** 乱序练习：连每道题的选项顺序也打乱 */
+  shuffleOptions?: boolean;
   onExit?: () => void;
 }
 
@@ -196,8 +199,9 @@ function renderShell(): string {
 }
 
 export function mountQuiz(root: HTMLElement, options: QuizOptions): void {
+  const questions = options.shuffleOptions ? options.questions.map((q) => shuffleOptions(q)) : options.questions;
   runtime = {
-    options,
+    options: { ...options, questions },
     idx: Math.min(Math.max(options.startIndex ?? 0, 0), Math.max(options.questions.length - 1, 0)),
     records: new Map(),
     textDraft: '',
@@ -394,6 +398,7 @@ async function grade(q: Question, rec: RecordItem): Promise<void> {
     rec.correct = sameAnswer(rec.picked, q.a);
     if (rec.correct) {
       vibrate(10);
+      void bumpMastery(q);
       const streak = correctStreak();
       if (streak >= 3 && streak % 3 === 0) notify.ok(`连对 ${streak} 题，保持住`);
     } else {
@@ -428,6 +433,19 @@ function correctStreak(): number {
     else break;
   }
   return streak;
+}
+
+/** 答对一题：在错题本里连对 3 次就自动移出 */
+async function bumpMastery(q: Question): Promise<void> {
+  try {
+    const res = await api.wrong.streak(q.q);
+    if (!res || !res.tracked) return;
+    invalidate('wrong');
+    if (res.removed) notify.ok('这题连对 3 次，已从错题本移除');
+    else if (res.need === 1) notify.info('这题再对 1 次就移出错题本');
+  } catch {
+    /* 网络问题就别打扰用户了，下次答对再记 */
+  }
 }
 
 async function saveWrong(q: Question, rec: RecordItem): Promise<void> {

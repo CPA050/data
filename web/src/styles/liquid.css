@@ -497,3 +497,27 @@
   max-width: 100%;
   white-space: normal;
 }
+
+/* ---- 第 9 节：答题页更紧凑，短题不留空白、不产生多余滚动 ---- */
+.quiz-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--safe-b) + 86px);
+  overscroll-behavior: contain;
+}
+
+.quiz-body > .q-card {
+  flex: 1 0 auto;
+}
+
+.quiz-body > .q-card + .q-card {
+  margin-top: 12px;
+}
+
+.q-tools {
+  margin-top: 10px;
+}
+
+.q-sub {
+  margin-top: 6px;
+}

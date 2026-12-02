@@ -150,6 +150,27 @@ export function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
+/**
+ * 打乱选项顺序，并把答案映射到新位置。
+ * 简答/填空（字符串答案）没有可打乱的选项，原样返回。
+ */
+export function shuffleOptions<T extends { id: number; opts: string[]; a: Answer }>(question: T): T {
+  const n = question.opts.length;
+  if (typeof question.a === 'string' || n < 2) return question;
+  const order = shuffle(question.opts.map((_, i) => i)); // order[newIndex] = oldIndex
+  const opts = order.map((i) => question.opts[i]);
+  const back = new Map<number, number>();
+  order.forEach((oldIdx, newIdx) => back.set(oldIdx, newIdx));
+  let a: Answer;
+  if (Array.isArray(question.a)) {
+    a = question.a.map((i) => back.get(i)).filter((v): v is number => v !== undefined).sort((x, y) => x - y);
+  } else {
+    const moved = back.get(question.a);
+    a = moved === undefined ? question.a : moved;
+  }
+  return { ...question, opts, a };
+}
+
 /** 判断两个答案是否等价（单选 / 多选，顺序无关） */
 export function sameAnswer(picked: number[], answer: Answer): boolean {
   const target = choiceIndexes(answer);

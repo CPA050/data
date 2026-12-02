@@ -81,7 +81,7 @@ export async function practiceBank(mode: 'random' | 'sequential' | 'chapter' = '
     return;
   }
 
-  startQuiz({ questions: shuffle(bank).slice(0, limit), source: 'all', title: '随机练习' });
+  startQuiz({ questions: shuffle(bank).slice(0, limit), source: 'all', title: '随机练习', shuffleOptions: true });
 }
 
 /** 乱序练习：整库打乱，直接开始，不再弹数量选择 */
@@ -97,6 +97,7 @@ export async function practiceShuffle(): Promise<void> {
   startQuiz({
     questions: shuffle(bank),
     source: 'all',
+    shuffleOptions: true,
     title: `乱序练习 · ${bank.length} 题${subject ? ` · ${subject}` : ''}`,
   });
 }

@@ -54,6 +54,8 @@ export function renderWrong(): string {
           <div class="item-meta">
             ${w.subject ? `<span class="tag tag-accent">${escapeHtml(w.subject)}</span>` : ''}
             ${w.chapter ? `<span class="tag">${escapeHtml(w.chapter)}</span>` : ''}
+            ${(w.wrong_count ?? 1) > 1 ? `<span class="tag tag-danger">错 ${w.wrong_count} 次</span>` : ''}
+            ${(w.right_streak ?? 0) > 0 ? `<span class="tag tag-ok">连对 ${w.right_streak}/3</span>` : ''}
           </div>
           <div class="item-answer">
             ${w.user_choice_text ? `<div class="mine">你的选择：${escapeHtml(w.user_choice_text)}</div>` : ''}

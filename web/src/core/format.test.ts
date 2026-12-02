@@ -6,6 +6,7 @@ import {
   isEssay,
   parseAnswer,
   plainText,
+  shuffleOptions,
   renderRich,
   sameAnswer,
   shuffle,
@@ -102,5 +103,26 @@ describe('plainText / shuffle', () => {
     const input = [1, 2, 3, 4, 5];
     expect(shuffle(input).sort()).toEqual(input);
     expect(input).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('shuffleOptions', () => {
+  it('打乱选项后答案跟着走，内容不变', () => {
+    const q = { id: 1, q: '题', opts: ['甲', '乙', '丙', '丁'], a: 2 as const, chapter: '', subject: '' };
+    for (let i = 0; i < 20; i += 1) {
+      const r = shuffleOptions(q);
+      expect(r.opts.slice().sort()).toEqual(q.opts.slice().sort());
+      expect(r.opts[r.a as number]).toBe('丙');
+    }
+  });
+  it('多选答案按新位置重新排序', () => {
+    const q = { id: 2, q: '题', opts: ['甲', '乙', '丙', '丁'], a: [0, 2], chapter: '', subject: '' };
+    const r = shuffleOptions(q);
+    const picked = (r.a as number[]).map((i) => r.opts[i]).sort();
+    expect(picked).toEqual(['丙', '甲'].sort());
+  });
+  it('简答不动', () => {
+    const q = { id: 3, q: '简答', opts: [], a: '答案文字', chapter: '', subject: '' };
+    expect(shuffleOptions(q)).toBe(q);
   });
 });

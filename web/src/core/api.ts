@@ -160,6 +160,8 @@ function normalizeWrong(raw: Record<string, unknown>): WrongItem {
     answer: String(raw.answer ?? ''),
     user_choice: String(raw.user_choice ?? ''),
     user_choice_text: String(raw.user_choice_text ?? ''),
+    wrong_count: Number(raw.wrong_count ?? 1),
+    right_streak: Number(raw.right_streak ?? 0),
   };
 }
 
@@ -252,6 +254,13 @@ export const api = {
       }, '记录错题'),
     remove: (ids: number[]) =>
       mutate<{ ok: boolean; deleted: number }>('/api/wrong-delete', { ids, user_id: getUser() }, '移除错题'),
+    /** 答对一次：连对 3 次由服务端自动移出错题本 */
+    streak: (q: string) =>
+      mutate<{ ok: boolean; tracked?: boolean; removed?: boolean; right_streak?: number; need?: number }>(
+        '/api/wrong-streak',
+        { q, user_id: getUser() },
+        '更新错题进度',
+      ),
   },
 
   favorites: {

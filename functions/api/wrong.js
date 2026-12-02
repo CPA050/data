@@ -30,7 +30,9 @@ export const onRequestGet = route(async ({ request, env }) => {
       user_choice_text: formatChoice(row.user_choice, opts),
       chapter: row.chapter || '',
       subject: row.subject || '默认题库',
-      created_at: row.created_at
+      created_at: row.created_at,
+      wrong_count: Number(row.wrong_count || 1),
+      right_streak: Number(row.right_streak || 0)
     };
   });
 
