@@ -31,13 +31,14 @@ export function renderWrong(): string {
   const list = rows();
   const total = state.wrong?.length ?? 0;
 
+  const allRows = state.wrong ?? [];
   const chips = subjects()
-    .map(
-      (s) =>
-        `<button class="chip" data-act="subject" data-subject="${escapeHtml(s)}" aria-pressed="${ui.subject === s}">
-          ${s === 'all' ? '全部' : escapeHtml(s)}
-        </button>`,
-    )
+    .map((s) => {
+      const n = s === 'all' ? allRows.length : allRows.filter((w) => (w.subject || '默认题库') === s).length;
+      return `<button class="chip" data-act="subject" data-subject="${escapeHtml(s)}" aria-pressed="${ui.subject === s}">
+          ${s === 'all' ? '全部' : escapeHtml(s)} <b>${n}</b>
+        </button>`;
+    })
     .join('');
 
   const body = state.loading.wrong && !state.wrong
@@ -123,7 +124,7 @@ export async function handleWrong(action: string, el: HTMLElement): Promise<bool
         notify.info('没有可练的错题');
         return true;
       }
-      await practiceWrong();
+      await practiceWrong(ui.subject);
       return true;
     case 'remove': {
       const id = Number(el.dataset.id);

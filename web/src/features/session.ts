@@ -102,11 +102,12 @@ export async function practiceShuffle(): Promise<void> {
   });
 }
 
-/** 错题重练 */
-export async function practiceWrong(): Promise<void> {
-  const items = state.wrong ?? (await loadWrong(true));
+/** 错题重练：subject 为空/全部时练整个错题本，否则只练该学科的 */
+export async function practiceWrong(subject = 'all'): Promise<void> {
+  const all = state.wrong ?? (await loadWrong(true));
+  const items = subject && subject !== 'all' ? all.filter((w) => (w.subject || '默认题库') === subject) : all;
   if (!items.length) {
-    notify.info('错题本是空的，先去刷几题吧');
+    notify.info(subject && subject !== 'all' ? '这个学科下没有错题' : '错题本是空的，先去刷几题吧');
     return;
   }
   const limit = await askCount(items.length);
@@ -118,8 +119,13 @@ export async function practiceWrong(): Promise<void> {
     a: w.a,
     chapter: w.chapter,
     subject: w.subject,
+    wrongCount: w.wrong_count,
   }));
-  startQuiz({ questions, source: 'wrong', title: '错题重练' });
+  startQuiz({
+    questions,
+    source: 'wrong',
+    title: `错题重练 · ${items.length} 题${subject && subject !== 'all' ? ` · ${subject}` : ''}`,
+  });
 }
 
 /** 收藏练习 */

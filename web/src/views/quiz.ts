@@ -158,6 +158,10 @@ function renderShell(): string {
 
   const fav = isFavorite(q.id);
   const noted = Boolean(getNotes()[String(q.id)]);
+  const wrongTag =
+    rt.options.source === 'wrong' && q.wrongCount
+      ? `<span class="tag tag-danger">错 ${q.wrongCount} 次</span>`
+      : '';
   const sub = [q.subject, q.chapter]
     .filter((s): s is string => Boolean(s))
     .map((s) => escapeHtml(s))
@@ -177,7 +181,7 @@ function renderShell(): string {
           <span class="q-type">${TYPE_LABEL[detectType(q)]}</span>
         </div>
         <div class="q-text"><span class="q-no">第 ${rt.idx + 1} 题</span>${renderRich(q.q)}</div>
-        ${sub ? `<div class="q-sub">${sub}</div>` : ''}
+        ${sub || wrongTag ? `<div class="q-sub">${wrongTag}${sub ? `<span>${sub}</span>` : ''}</div>` : ''}
         <div class="q-tools">
           <button class="q-tool" data-act="fav" data-on="${fav}">${fav ? '已收藏' : '收藏'}</button>
           <button class="q-tool" data-act="note" data-on="${noted}">${noted ? '有笔记' : '笔记'}</button>
