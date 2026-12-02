@@ -182,6 +182,7 @@ function renderShell(): string {
           <button class="q-tool" data-act="fav" data-on="${fav}">${fav ? '已收藏' : '收藏'}</button>
           <button class="q-tool" data-act="note" data-on="${noted}">${noted ? '有笔记' : '笔记'}</button>
           <button class="q-tool" data-act="ai">AI 解析</button>
+          ${rt.options.source === 'wrong' ? '<button class="q-tool" data-act="master">已掌握</button>' : ''}
         </div>
         ${renderOptions(q, rec)}
         ${renderAnswerPanel(q, rec)}
@@ -449,6 +450,8 @@ async function bumpMastery(q: Question): Promise<void> {
 }
 
 async function saveWrong(q: Question, rec: RecordItem): Promise<void> {
+  // 已经点过「已掌握」的题不再往错题本里塞
+  if ((rec as RecordItem & { mastered?: boolean }).mastered) return;
   try {
     await api.wrong.add({
       q: q.q,
@@ -797,6 +800,22 @@ export async function handleQuiz(action: string, el: HTMLElement): Promise<boole
     case 'ai':
       void aiExplain();
       return true;
+    case 'master': {
+      // 错题重练里直接标记「已掌握」：移出错题本并跳到下一题，不判分也不进统计
+      if (rt.options.source !== 'wrong') return true;
+      try {
+        await api.wrong.remove([q.id]);
+        invalidate('wrong');
+        rec.submitted = true;
+        rec.correct = null;
+        (rec as RecordItem & { mastered?: boolean }).mastered = true;
+        notify.ok('已掌握，这题移出错题本了');
+        advance();
+      } catch (error) {
+        notify.error(error instanceof ApiError ? error.message : '操作失败');
+      }
+      return true;
+    }
     default:
       return false;
   }
